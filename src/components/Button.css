@@ -1,0 +1,47 @@
+.btn {
+  display: inline-block;
+  padding: 12px 24px;
+  border: none;
+  border-radius: 999px;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3);
+  transition:
+    transform 0.1s,
+    box-shadow 0.1s;
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--uno-yellow);
+  color: var(--text-dark);
+}
+
+.btn-secondary {
+  background: var(--uno-blue);
+  color: var(--card-white);
+}
+
+.btn-danger {
+  background: var(--uno-red);
+  color: var(--card-white);
+}
+
+.btn-success {
+  background: var(--uno-green);
+  color: var(--card-white);
+}

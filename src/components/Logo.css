@@ -1,0 +1,48 @@
+.logo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  font-family: "Arial Black", Arial, sans-serif;
+}
+
+.logo-letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 70px;
+  border: 4px solid var(--card-white);
+  border-radius: 12px;
+  font-size: 40px;
+  font-weight: 900;
+  color: var(--card-white);
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.3);
+}
+
+.logo-letter:nth-child(odd) {
+  transform: rotate(-4deg);
+}
+
+.logo-letter:nth-child(even) {
+  transform: rotate(4deg);
+}
+
+.logo-letter.red {
+  background: var(--uno-red);
+}
+.logo-letter.yellow {
+  background: var(--uno-yellow);
+  color: var(--text-dark);
+}
+.logo-letter.green {
+  background: var(--uno-green);
+}
+.logo-letter.blue {
+  background: var(--uno-blue);
+}
+
+.logo-space {
+  width: 16px;
+}

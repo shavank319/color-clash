@@ -1,0 +1,122 @@
+.card {
+  position: relative;
+  box-sizing: border-box;
+  width: 100px;
+  height: 150px;
+  flex-shrink: 0;
+  border: 4px solid var(--card-white);
+  border-radius: 12px;
+  background: var(--uno-black);
+  color: var(--card-white);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
+  user-select: none;
+}
+
+.card.red {
+  background: var(--uno-red);
+}
+.card.yellow {
+  background: var(--uno-yellow);
+}
+.card.green {
+  background: var(--uno-green);
+}
+.card.blue {
+  background: var(--uno-blue);
+}
+.card.black {
+  background: var(--uno-black);
+}
+
+.card.yellow .corner {
+  color: var(--text-dark);
+}
+
+.card.back {
+  background: var(--uno-red);
+}
+
+.corner {
+  position: absolute;
+  font-size: 16px;
+  font-weight: bold;
+  line-height: 1;
+  color: var(--card-white);
+}
+
+.corner.top-left {
+  top: 6px;
+  left: 8px;
+}
+
+.corner.bottom-right {
+  bottom: 6px;
+  right: 8px;
+  transform: rotate(180deg);
+}
+
+.card-oval {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 70%;
+  height: 75%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--card-white);
+  color: var(--text-dark);
+}
+
+.card-value {
+  font-size: 40px;
+  font-weight: 900;
+}
+
+.card-value.long {
+  font-size: 18px;
+}
+
+.card.back .card-value {
+  color: var(--uno-red);
+}
+
+/* --- NEW ADDITIONS BELOW --- */
+
+@keyframes dropIn {
+  0% {
+    transform: translateY(-50px) scale(0.8);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+.card-drop {
+  animation: dropIn 0.3s ease-out;
+}
+
+@media (max-width: 600px) {
+  .card {
+    width: 70px;
+    height: 105px;
+    border-width: 2px;
+    border-radius: 8px;
+  }
+  .card-oval {
+    height: 65%;
+  }
+  .card-value {
+    font-size: 28px;
+  }
+  .card-value.long {
+    font-size: 14px;
+  }
+  .corner {
+    font-size: 12px;
+  }
+}
