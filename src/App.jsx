@@ -60,14 +60,22 @@ function generateRoomCode() {
   return Math.random().toString(36).substring(2, 6).toUpperCase();
 }
 
+// Reusable Glass Panel style
+const glassStyle = {
+  background: "rgba(0, 0, 0, 0.4)",
+  backdropFilter: "blur(10px)",
+  border: "1px solid rgba(255, 255, 255, 0.1)",
+  borderRadius: "24px",
+  padding: "30px",
+  boxShadow: "0 8px 32px 0 rgba(0, 0, 0, 0.3)",
+};
+
 function App() {
-  // Guest Profile
   const [guestName, setGuestName] = useState(
     localStorage.getItem("guestName") || "",
   );
   const [nameInput, setNameInput] = useState("");
 
-  // Game States
   const [seats, setSeats] = useState(["human", "human", "human"]);
   const [roomNames, setRoomNames] = useState([]);
   const [game, setGame] = useState(null);
@@ -75,24 +83,19 @@ function App() {
   const [notice, setNotice] = useState("");
   const [revealed, setRevealed] = useState(false);
 
-  // Online States
   const [roomCode, setRoomCode] = useState("");
   const [joinCodeInput, setJoinCodeInput] = useState("");
   const [isOnline, setIsOnline] = useState(false);
   const [mySeat, setMySeat] = useState(null);
 
-  // Leaderboard States
   const [leaderboard, setLeaderboard] = useState([]);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
 
-  // Audio objects
   const playSound = new Audio(playSoundFile);
   const drawSound = new Audio(drawSoundFile);
 
-  // Fetch Leaderboard
   useEffect(() => {
     if (!showLeaderboard) return;
-
     async function fetchScores() {
       try {
         const q = query(
@@ -105,14 +108,12 @@ function App() {
         querySnapshot.forEach((doc) => scores.push(doc.data()));
         setLeaderboard(scores);
       } catch (err) {
-        console.error("Error fetching leaderboard:", err);
+        console.error(err);
       }
     }
-
     fetchScores();
   }, [showLeaderboard]);
 
-  // Real-time listener for Firebase updates
   useEffect(() => {
     if (!isOnline || !roomCode) return;
     const unsubscribe = onSnapshot(doc(db, "rooms", roomCode), (docSnap) => {
@@ -125,18 +126,15 @@ function App() {
     return () => unsubscribe();
   }, [isOnline, roomCode]);
 
-  // AI Turn Logic
   useEffect(() => {
     if (!game || game.winner !== null) return;
     if (seats[game.currentPlayer] === "human") return;
-
     const timer = setTimeout(() => {
       updateGame(takeAiTurn(game, seats[game.currentPlayer]));
     }, AI_DELAY_MS);
     return () => clearTimeout(timer);
   }, [game, seats]);
 
-  // Save Score on Win
   useEffect(() => {
     if (game && game.winner !== null) {
       async function saveScore() {
@@ -144,14 +142,10 @@ function App() {
           isOnline && roomNames[game.winner]
             ? roomNames[game.winner]
             : playerName(game.winner);
-
-        // Don't save AI wins to the leaderboard
         if (SEAT_LABELS[seats[game.winner]] !== "Human") return;
-
         try {
           const scoreDocRef = doc(db, "scores", winnerName.toLowerCase());
           const scoreDoc = await getDoc(scoreDocRef);
-
           if (scoreDoc.exists()) {
             await setDoc(
               scoreDocRef,
@@ -161,9 +155,7 @@ function App() {
           } else {
             await setDoc(scoreDocRef, { name: winnerName, wins: 1 });
           }
-        } catch (err) {
-          console.error("Failed to save score:", err);
-        }
+        } catch (err) {}
       }
       saveScore();
     }
@@ -223,7 +215,6 @@ function App() {
     const initialNames = seats.map((_, i) =>
       i === 0 ? myName : `Player ${i + 1}`,
     );
-
     try {
       await setDoc(doc(db, "rooms", newCode), {
         seats,
@@ -246,11 +237,9 @@ function App() {
     try {
       const roomRef = doc(db, "rooms", joinCodeInput.toUpperCase());
       const roomSnap = await getDoc(roomRef);
-
       if (roomSnap.exists()) {
         const data = roomSnap.data();
         let assignedSeat = -1;
-
         for (let i = 1; i < data.seats.length; i++) {
           if (
             data.seats[i] === "human" &&
@@ -263,11 +252,9 @@ function App() {
           }
         }
         if (assignedSeat === -1) return setNotice("Room is full!");
-
         const updatedNames = [...(data.playerNames || [])];
         updatedNames[assignedSeat] = guestName || `Player ${assignedSeat + 1}`;
         await setDoc(roomRef, { playerNames: updatedNames }, { merge: true });
-
         setSeats(data.seats);
         setGame(data.gameState);
         setRoomCode(joinCodeInput.toUpperCase());
@@ -292,32 +279,33 @@ function App() {
           justifyContent: "center",
           alignItems: "center",
           minHeight: "100vh",
-          background: "var(--table-green)",
+          padding: "20px",
         }}
       >
         <div
           style={{
-            background: "rgba(0,0,0,0.5)",
-            padding: "40px",
-            borderRadius: "16px",
+            ...glassStyle,
             display: "flex",
             flexDirection: "column",
             gap: "20px",
-            width: "320px",
+            width: "100%",
+            maxWidth: "400px",
+            textAlign: "center",
           }}
         >
           <h1
             style={{
               margin: 0,
-              textAlign: "center",
+              fontSize: "36px",
               color: "var(--uno-yellow)",
+              textShadow: "0 2px 10px rgba(253,216,53,0.3)",
             }}
           >
-            Color Clash
+            COLOR CLASH
           </h1>
-          <h2 style={{ margin: 0, textAlign: "center", fontSize: "20px" }}>
-            Enter Your Name
-          </h2>
+          <p style={{ margin: 0, opacity: 0.8 }}>
+            Welcome to the ultimate card game.
+          </p>
 
           <form
             onSubmit={(e) => {
@@ -327,23 +315,41 @@ function App() {
                 setGuestName(nameInput.trim());
               }
             }}
-            style={{ display: "flex", flexDirection: "column", gap: "12px" }}
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "16px",
+              marginTop: "10px",
+            }}
           >
             <input
               type="text"
-              placeholder="e.g., Shivam"
+              placeholder="What's your name?"
               value={nameInput}
               onChange={(e) => setNameInput(e.target.value)}
               style={{
-                padding: "10px",
+                padding: "15px",
                 fontSize: "16px",
-                borderRadius: "8px",
-                border: "none",
+                borderRadius: "12px",
+                border: "2px solid rgba(255,255,255,0.2)",
+                background: "rgba(255,255,255,0.05)",
+                color: "white",
+                outline: "none",
+                textAlign: "center",
               }}
               maxLength={15}
             />
-            <Button variant="success" type="submit">
-              Start Playing
+            <Button
+              variant="success"
+              type="submit"
+              style={{
+                padding: "15px",
+                fontSize: "18px",
+                borderRadius: "12px",
+                fontWeight: "bold",
+              }}
+            >
+              Enter the Game
             </Button>
           </form>
         </div>
@@ -356,138 +362,298 @@ function App() {
     return (
       <div
         style={{
-          padding: "30px 20px",
+          padding: "20px",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
-          gap: "24px",
+          gap: "20px",
+          minHeight: "100vh",
         }}
       >
-        {/* Header & Profile */}
+        {/* Header */}
         <div
           style={{
+            ...glassStyle,
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
             width: "100%",
-            maxWidth: "600px",
+            maxWidth: "800px",
+            padding: "15px 30px",
+            borderRadius: "100px",
           }}
         >
-          <h1 style={{ margin: 0 }}>Color Clash</h1>
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-            <span>
+          <h1
+            style={{
+              margin: 0,
+              fontSize: "28px",
+              color: "var(--uno-yellow)",
+              letterSpacing: "1px",
+            }}
+          >
+            COLOR CLASH
+          </h1>
+          <div style={{ display: "flex", alignItems: "center", gap: "15px" }}>
+            <span style={{ fontSize: "16px", opacity: 0.9 }}>
               Hi, <strong>{guestName}</strong>
             </span>
-            <Button variant="primary" onClick={() => setShowLeaderboard(true)}>
-              🏆 Leaderboard
-            </Button>
-            <Button
-              variant="secondary"
+            <button
+              onClick={() => setShowLeaderboard(true)}
+              style={{
+                background: "transparent",
+                border: "none",
+                color: "white",
+                fontSize: "20px",
+                cursor: "pointer",
+                transition: "transform 0.2s",
+              }}
+              title="Leaderboard"
+            >
+              🏆
+            </button>
+            <button
               onClick={() => {
                 localStorage.removeItem("guestName");
                 setGuestName("");
                 setNameInput("");
               }}
+              style={{
+                background: "transparent",
+                border: "none",
+                color: "white",
+                fontSize: "20px",
+                cursor: "pointer",
+                transition: "transform 0.2s",
+              }}
+              title="Change Name"
             >
-              Change Name
-            </Button>
+              🚪
+            </button>
           </div>
         </div>
 
-        {/* Player Count */}
-        <div style={{ textAlign: "center" }}>
-          <h3 style={{ margin: "0 0 10px" }}>Number of players</h3>
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              justifyContent: "center",
-              gap: "8px",
-            }}
-          >
-            {PLAYER_COUNTS.map((n) => (
-              <Button
-                key={n}
-                variant={seats.length === n ? "success" : "secondary"}
-                onClick={() => changePlayerCount(n)}
-              >
-                {n}
-              </Button>
-            ))}
-          </div>
-        </div>
-
-        {/* Seats */}
-        <div style={{ textAlign: "center" }}>
-          <h3 style={{ margin: "0 0 10px" }}>Seats (click to change)</h3>
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              justifyContent: "center",
-              gap: "8px",
-            }}
-          >
-            {seats.map((type, i) => (
-              <Button
-                key={i}
-                variant={type === "human" ? "primary" : "secondary"}
-                onClick={() => cycleSeat(i)}
-              >
-                {`${playerName(i)}: ${SEAT_LABELS[type]}`}
-              </Button>
-            ))}
-          </div>
-        </div>
-
-        {/* Play Buttons */}
-        <div style={{ display: "flex", gap: "12px", marginTop: "10px" }}>
-          <Button variant="success" onClick={startGame}>
-            Play Local
-          </Button>
-          <Button variant="secondary" onClick={createRoom}>
-            Create Online Room
-          </Button>
-        </div>
-
-        {/* Join Room */}
+        {/* Main Content Area */}
         <div
           style={{
-            marginTop: "20px",
-            padding: "20px",
-            background: "rgba(0,0,0,0.2)",
-            borderRadius: "12px",
             display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: "10px",
+            flexWrap: "wrap",
+            justifyContent: "center",
+            gap: "20px",
+            width: "100%",
+            maxWidth: "800px",
           }}
         >
-          <h3 style={{ margin: 0 }}>Join a Room</h3>
-          <input
-            type="text"
-            placeholder="Enter Code"
-            value={joinCodeInput}
-            onChange={(e) => setJoinCodeInput(e.target.value)}
+          {/* Settings Panel */}
+          <div
             style={{
-              padding: "10px",
-              fontSize: "18px",
-              textTransform: "uppercase",
-              textAlign: "center",
-              borderRadius: "8px",
-              border: "none",
-              width: "150px",
-              fontWeight: "bold",
+              ...glassStyle,
+              flex: "1 1 400px",
+              display: "flex",
+              flexDirection: "column",
+              gap: "25px",
             }}
-            maxLength={4}
-          />
-          <Button variant="primary" onClick={joinRoom}>
-            Join Game
-          </Button>
+          >
+            <div>
+              <h3
+                style={{
+                  margin: "0 0 15px 0",
+                  fontSize: "18px",
+                  color: "rgba(255,255,255,0.7)",
+                  textTransform: "uppercase",
+                  letterSpacing: "1px",
+                }}
+              >
+                Players
+              </h3>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                {PLAYER_COUNTS.map((n) => (
+                  <Button
+                    key={n}
+                    variant={seats.length === n ? "primary" : "secondary"}
+                    onClick={() => changePlayerCount(n)}
+                    style={{
+                      padding: "8px 16px",
+                      borderRadius: "8px",
+                      fontSize: "14px",
+                    }}
+                  >
+                    {n}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <h3
+                style={{
+                  margin: "0 0 15px 0",
+                  fontSize: "18px",
+                  color: "rgba(255,255,255,0.7)",
+                  textTransform: "uppercase",
+                  letterSpacing: "1px",
+                }}
+              >
+                Seats
+              </h3>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "10px",
+                }}
+              >
+                {seats.map((type, i) => (
+                  <div
+                    key={i}
+                    onClick={() => cycleSeat(i)}
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      padding: "12px 20px",
+                      background: "rgba(255,255,255,0.05)",
+                      borderRadius: "12px",
+                      cursor: "pointer",
+                      border: "1px solid rgba(255,255,255,0.1)",
+                      transition: "background 0.2s",
+                    }}
+                  >
+                    <span style={{ fontWeight: "bold" }}>Player {i + 1}</span>
+                    <span
+                      style={{
+                        color: type === "human" ? "#4ade80" : "#60a5fa",
+                        fontWeight: "bold",
+                      }}
+                    >
+                      {SEAT_LABELS[type]}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Action Panel */}
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "20px",
+              flex: "1 1 300px",
+            }}
+          >
+            <div
+              style={{
+                ...glassStyle,
+                display: "flex",
+                flexDirection: "column",
+                gap: "15px",
+              }}
+            >
+              <h3
+                style={{
+                  margin: 0,
+                  fontSize: "18px",
+                  color: "rgba(255,255,255,0.7)",
+                  textTransform: "uppercase",
+                  letterSpacing: "1px",
+                  textAlign: "center",
+                }}
+              >
+                Play Game
+              </h3>
+              <Button
+                variant="success"
+                onClick={startGame}
+                style={{
+                  padding: "15px",
+                  borderRadius: "12px",
+                  fontSize: "16px",
+                }}
+              >
+                Local Multiplayer
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={createRoom}
+                style={{
+                  padding: "15px",
+                  borderRadius: "12px",
+                  fontSize: "16px",
+                  background: "#3b82f6",
+                }}
+              >
+                Create Online Room
+              </Button>
+            </div>
+
+            <div
+              style={{
+                ...glassStyle,
+                display: "flex",
+                flexDirection: "column",
+                gap: "15px",
+              }}
+            >
+              <h3
+                style={{
+                  margin: 0,
+                  fontSize: "18px",
+                  color: "rgba(255,255,255,0.7)",
+                  textTransform: "uppercase",
+                  letterSpacing: "1px",
+                  textAlign: "center",
+                }}
+              >
+                Join Online
+              </h3>
+              <input
+                type="text"
+                placeholder="ENTER CODE"
+                value={joinCodeInput}
+                onChange={(e) => setJoinCodeInput(e.target.value)}
+                maxLength={4}
+                style={{
+                  padding: "15px",
+                  fontSize: "20px",
+                  letterSpacing: "4px",
+                  textTransform: "uppercase",
+                  textAlign: "center",
+                  borderRadius: "12px",
+                  border: "2px solid rgba(255,255,255,0.1)",
+                  background: "rgba(0,0,0,0.2)",
+                  color: "white",
+                  fontWeight: "bold",
+                  outline: "none",
+                }}
+              />
+              <Button
+                variant="primary"
+                onClick={joinRoom}
+                style={{
+                  padding: "15px",
+                  borderRadius: "12px",
+                  fontSize: "16px",
+                }}
+              >
+                Join Game
+              </Button>
+            </div>
+          </div>
         </div>
 
         {notice && (
-          <p style={{ color: "var(--uno-yellow)", margin: 0 }}>{notice}</p>
+          <p
+            style={{
+              color: "var(--uno-yellow)",
+              margin: 0,
+              background: "rgba(0,0,0,0.5)",
+              padding: "10px 20px",
+              borderRadius: "20px",
+            }}
+          >
+            {notice}
+          </p>
         )}
 
         {/* LEADERBOARD MODAL */}
@@ -500,70 +666,95 @@ function App() {
               right: 0,
               bottom: 0,
               background: "rgba(0,0,0,0.8)",
+              backdropFilter: "blur(5px)",
               display: "flex",
               justifyContent: "center",
               alignItems: "center",
               zIndex: 100,
+              padding: "20px",
             }}
           >
             <div
               style={{
-                background: "var(--table-green)",
-                padding: "30px",
-                borderRadius: "16px",
-                border: "2px solid var(--uno-yellow)",
-                minWidth: "300px",
+                ...glassStyle,
+                width: "100%",
+                maxWidth: "400px",
                 display: "flex",
                 flexDirection: "column",
-                gap: "15px",
+                gap: "20px",
               }}
             >
-              <h2
+              <div
                 style={{
-                  margin: 0,
-                  color: "var(--uno-yellow)",
-                  textAlign: "center",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
                 }}
               >
-                Top Players
-              </h2>
-              <table
+                <h2
+                  style={{
+                    margin: 0,
+                    color: "var(--uno-yellow)",
+                    fontSize: "24px",
+                  }}
+                >
+                  Top Players
+                </h2>
+                <button
+                  onClick={() => setShowLeaderboard(false)}
+                  style={{
+                    background: "transparent",
+                    border: "none",
+                    color: "white",
+                    fontSize: "24px",
+                    cursor: "pointer",
+                  }}
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div
                 style={{
-                  width: "100%",
-                  textAlign: "left",
-                  borderCollapse: "collapse",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "10px",
                 }}
               >
-                <thead>
-                  <tr
-                    style={{ borderBottom: "2px solid rgba(255,255,255,0.3)" }}
+                {leaderboard.length === 0 && (
+                  <p style={{ textAlign: "center", opacity: 0.5 }}>
+                    No scores yet. Be the first!
+                  </p>
+                )}
+                {leaderboard.map((player, index) => (
+                  <div
+                    key={player.name}
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      padding: "12px 15px",
+                      background:
+                        index === 0
+                          ? "rgba(253,216,53,0.2)"
+                          : "rgba(255,255,255,0.05)",
+                      borderRadius: "10px",
+                      border:
+                        index === 0
+                          ? "1px solid rgba(253,216,53,0.4)"
+                          : "1px solid transparent",
+                    }}
                   >
-                    <th style={{ padding: "8px" }}>Rank</th>
-                    <th style={{ padding: "8px" }}>Player</th>
-                    <th style={{ padding: "8px", textAlign: "right" }}>Wins</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {leaderboard.length === 0 && (
-                    <tr>
-                      <td
-                        colSpan="3"
-                        style={{ textAlign: "center", padding: "10px" }}
-                      >
-                        No scores yet!
-                      </td>
-                    </tr>
-                  )}
-                  {leaderboard.map((player, index) => (
-                    <tr
-                      key={player.name}
+                    <div
                       style={{
-                        borderBottom: "1px solid rgba(255,255,255,0.1)",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "15px",
                       }}
                     >
-                      <td
+                      <span
                         style={{
-                          padding: "8px",
+                          fontSize: "18px",
+                          fontWeight: "bold",
                           color:
                             index === 0
                               ? "gold"
@@ -575,23 +766,17 @@ function App() {
                         }}
                       >
                         #{index + 1}
-                      </td>
-                      <td style={{ padding: "8px", fontWeight: "bold" }}>
-                        {player.name}
-                      </td>
-                      <td style={{ padding: "8px", textAlign: "right" }}>
-                        {player.wins}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <Button
-                variant="danger"
-                onClick={() => setShowLeaderboard(false)}
-              >
-                Close
-              </Button>
+                      </span>
+                      <span style={{ fontWeight: "bold" }}>{player.name}</span>
+                    </div>
+                    <span
+                      style={{ fontWeight: "bold", color: "var(--uno-yellow)" }}
+                    >
+                      {player.wins} W
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         )}
@@ -616,8 +801,7 @@ function App() {
     if (!canPlay(card, displayHand, top, game.currentColor))
       return setNotice(`${describeCard(card)} can't be played.`);
     if (isWild(card)) return setPendingWildId(card.id);
-
-    playSound.play(); // <-- Added sound here
+    playSound.play();
     setPendingWildId(null);
     setNotice("");
     updateGame(playCard(game, card.id));
@@ -625,7 +809,7 @@ function App() {
   }
 
   function chooseColor(color) {
-    playSound.play(); // <-- Added sound here
+    playSound.play();
     updateGame(playCard(game, pendingWildId, color));
     setPendingWildId(null);
     setNotice("");
@@ -634,7 +818,7 @@ function App() {
 
   function drawCard() {
     if (!humanTurn) return;
-    drawSound.play(); // <-- Added sound here
+    drawSound.play();
     setPendingWildId(null);
     setNotice("");
     updateGame(drawForCurrentPlayer(game));
@@ -645,21 +829,63 @@ function App() {
     return (
       <div
         style={{
-          padding: "60px 20px",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
-          gap: "24px",
+          justifyContent: "center",
+          minHeight: "100vh",
+          gap: "20px",
+          padding: "20px",
         }}
       >
-        <h1 style={{ margin: 0 }}>Pass the device</h1>
-        <h2 style={{ margin: 0 }}>{getPlayerName(current)}'s turn</h2>
-        <Button variant="success" onClick={() => setRevealed(true)}>
-          I'm ready
-        </Button>
-        <Button variant="secondary" onClick={backToSetup}>
-          Exit
-        </Button>
+        <div
+          style={{
+            ...glassStyle,
+            textAlign: "center",
+            maxWidth: "400px",
+            display: "flex",
+            flexDirection: "column",
+            gap: "20px",
+          }}
+        >
+          <h1
+            style={{ margin: 0, fontSize: "28px", color: "var(--uno-yellow)" }}
+          >
+            Pass the Device
+          </h1>
+          <p style={{ margin: 0, fontSize: "18px", opacity: 0.8 }}>
+            Hand the phone/computer to:
+          </p>
+          <h2 style={{ margin: 0, fontSize: "32px" }}>
+            {getPlayerName(current)}
+          </h2>
+          <Button
+            variant="success"
+            onClick={() => setRevealed(true)}
+            style={{
+              padding: "15px",
+              borderRadius: "12px",
+              fontSize: "18px",
+              marginTop: "10px",
+            }}
+          >
+            I'm Ready
+          </Button>
+          <Button
+            variant="danger"
+            onClick={backToSetup}
+            style={{
+              padding: "10px",
+              borderRadius: "12px",
+              fontSize: "14px",
+              background: "transparent",
+              border: "1px solid #ff8a80",
+              color: "#ff8a80",
+            }}
+          >
+            Exit to Menu
+          </Button>
+        </div>
       </div>
     );
   }
@@ -676,86 +902,126 @@ function App() {
   return (
     <div
       style={{
-        padding: "30px 20px",
+        padding: "20px",
         display: "flex",
         flexDirection: "column",
-        gap: "24px",
-        maxWidth: "900px", // <-- Added maxWidth for responsiveness
+        gap: "20px",
+        maxWidth: "1000px",
         margin: "0 auto",
+        minHeight: "100vh",
       }}
     >
+      {/* Top Bar */}
       <div
         style={{
+          ...glassStyle,
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
+          padding: "15px 25px",
+          borderRadius: "20px",
         }}
       >
-        <h1 style={{ margin: 0 }}>Color Clash</h1>
-        {isOnline && (
-          <div
-            style={{
-              background: "var(--uno-black)",
-              padding: "10px 20px",
-              borderRadius: "8px",
-              border: "2px solid var(--uno-yellow)",
-            }}
-          >
-            Room Code:{" "}
-            <strong
-              style={{ color: "var(--uno-yellow)", letterSpacing: "2px" }}
+        <h1 style={{ margin: 0, fontSize: "24px", color: "var(--uno-yellow)" }}>
+          Color Clash
+        </h1>
+        <div style={{ display: "flex", gap: "15px", alignItems: "center" }}>
+          {isOnline && (
+            <div
+              style={{
+                background: "rgba(0,0,0,0.4)",
+                padding: "8px 16px",
+                borderRadius: "10px",
+                border: "1px solid rgba(253,216,53,0.3)",
+              }}
             >
-              {roomCode}
-            </strong>
-          </div>
-        )}
+              Code:{" "}
+              <strong
+                style={{ color: "var(--uno-yellow)", letterSpacing: "1px" }}
+              >
+                {roomCode}
+              </strong>
+            </div>
+          )}
+        </div>
       </div>
 
-      <div style={{ textAlign: "center" }}>
-        <h2 style={{ margin: "0 0 8px" }}>{status}</h2>
-        <p style={{ margin: 0 }}>{game.lastAction}</p>
+      {/* Status Board */}
+      <div style={{ textAlign: "center", padding: "10px" }}>
+        <h2
+          style={{
+            margin: "0 0 8px",
+            fontSize: "28px",
+            textShadow: "0 2px 4px rgba(0,0,0,0.5)",
+          }}
+        >
+          {status}
+        </h2>
+        <p style={{ margin: 0, fontSize: "16px", opacity: 0.8 }}>
+          {game.lastAction}
+        </p>
         {notice && (
-          <p style={{ margin: "8px 0 0", color: "var(--uno-yellow)" }}>
+          <p
+            style={{
+              margin: "10px 0 0",
+              color: "var(--uno-yellow)",
+              fontWeight: "bold",
+              background: "rgba(0,0,0,0.5)",
+              display: "inline-block",
+              padding: "5px 15px",
+              borderRadius: "20px",
+            }}
+          >
             {notice}
           </p>
         )}
       </div>
 
+      {/* The Table */}
       <Table discard={top} currentColor={game.currentColor}>
         {game.hands.map((hand, index) => (
           <div className="seat" key={index}>
-            <span>
-              {getPlayerName(index)} ({SEAT_LABELS[seats[index]]}){" "}
-              {!over && index === current ? " (turn)" : ""}
-            </span>
+            <span>{getPlayerName(index)}</span>
             <Card faceDown />
-            <span>{hand.length} cards</span>
+            <span style={{ fontSize: "14px", opacity: 0.8 }}>
+              {hand.length} cards
+            </span>
           </div>
         ))}
       </Table>
 
+      {/* Hand Area */}
       {!over && (
         <div
           style={{
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
-            gap: "12px",
+            gap: "15px",
+            marginTop: "10px",
           }}
         >
-          <h3 style={{ margin: 0 }}>
+          <h3
+            style={{
+              margin: 0,
+              fontSize: "18px",
+              color: "rgba(255,255,255,0.7)",
+              letterSpacing: "1px",
+              textTransform: "uppercase",
+            }}
+          >
             {isOnline
               ? myTurn
-                ? "Your hand"
-                : "Your hand (waiting)"
-              : `${getPlayerName(current)}'s hand`}
+                ? "Your Hand"
+                : "Waiting..."
+              : `${getPlayerName(current)}'s Hand`}
           </h3>
           <div
             style={{
               display: "flex",
               flexWrap: "wrap",
               justifyContent: "center",
-              gap: "10px",
+              gap: "12px",
             }}
           >
             {displayHand.map((card) => {
@@ -767,10 +1033,10 @@ function App() {
                   onClick={() => handleCardClick(card)}
                   style={{
                     cursor: playable ? "pointer" : "not-allowed",
-                    opacity: playable ? 1 : 0.5,
+                    opacity: playable ? 1 : 0.4,
                     transform:
-                      pendingWildId === card.id ? "translateY(-10px)" : "none",
-                    transition: "transform 0.1s",
+                      pendingWildId === card.id ? "translateY(-15px)" : "none",
+                    transition: "all 0.2s ease",
                   }}
                 >
                   <Card color={card.color} value={card.value} />
@@ -781,17 +1047,28 @@ function App() {
           {pendingWildId !== null && (
             <div
               style={{
+                ...glassStyle,
+                padding: "15px 25px",
                 display: "flex",
-                flexWrap: "wrap",
-                justifyContent: "center",
-                gap: "12px",
+                gap: "10px",
+                marginTop: "10px",
               }}
             >
+              <span
+                style={{
+                  alignSelf: "center",
+                  marginRight: "10px",
+                  fontWeight: "bold",
+                }}
+              >
+                Pick Color:
+              </span>
               {COLOR_BUTTONS.map((b) => (
                 <Button
                   key={b.color}
                   variant={b.variant}
                   onClick={() => chooseColor(b.color)}
+                  style={{ padding: "10px 20px" }}
                 >
                   {b.label}
                 </Button>
@@ -801,19 +1078,40 @@ function App() {
         </div>
       )}
 
+      {/* Action Buttons */}
       <div
         style={{
           display: "flex",
           flexWrap: "wrap",
           justifyContent: "center",
-          gap: "12px",
+          gap: "15px",
+          marginTop: "10px",
         }}
       >
-        <Button variant="primary" onClick={drawCard} disabled={!humanTurn}>
-          Draw a card
+        <Button
+          variant="primary"
+          onClick={drawCard}
+          disabled={!humanTurn}
+          style={{
+            padding: "12px 30px",
+            borderRadius: "30px",
+            fontSize: "16px",
+          }}
+        >
+          Draw a Card
         </Button>
-        <Button variant="secondary" onClick={backToSetup}>
-          Exit to Menu
+        <Button
+          variant="secondary"
+          onClick={backToSetup}
+          style={{
+            padding: "12px 30px",
+            borderRadius: "30px",
+            fontSize: "16px",
+            background: "transparent",
+            border: "1px solid rgba(255,255,255,0.3)",
+          }}
+        >
+          Exit
         </Button>
       </div>
     </div>
